@@ -38,6 +38,13 @@ Setup steps are in [`docs/lab-setup.md`](docs/lab-setup.md).
 
 The full mapping with tactics, test commands and status is in [`docs/mitre-coverage.csv`](docs/mitre-coverage.csv). Sigma versions of the core rules are in `detections/sigma/` for portability to Splunk, Sentinel or Elastic.
 
+## Dashboard
+
+A browser dashboard for Wazuh alerts from this lab: alerts per rule, ATT&CK coverage (which techniques fired and which rules haven't been tested yet), hosts, and likely false positives from software-management tools. Open your own `alerts.json` or try it with synthetic demo data.
+
+- Live demo: https://mourafik07.github.io/soc-dashboard/?demo
+- Source: [mourafik07.github.io/soc-dashboard](https://github.com/mourafik07/mourafik07.github.io/tree/main/soc-dashboard)
+
 ## Detection engineering workflow
 
 1. **Simulate**: run the technique from `simulations/test-commands.md` on the Windows VM.
