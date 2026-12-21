@@ -1,0 +1,28 @@
+title: Certutil Used to Download a File
+id: 3c0b8f4e-1a2d-4c6e-8f90-2b4d6e8a0c12
+status: experimental
+description: Detects certutil.exe downloading a file with -urlcache or -verifyctl, a common living-off-the-land transfer method.
+author: Imad Mourafik
+date: 2026-02-15
+tags:
+    - attack.command_and_control
+    - attack.t1105
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\certutil.exe'
+    selection_flag:
+        CommandLine|contains:
+            - 'urlcache'
+            - 'verifyctl'
+    selection_url:
+        CommandLine|contains:
+            - 'http://'
+            - 'https://'
+            - 'ftp://'
+    condition: all of selection_*
+falsepositives:
+    - Rare legitimate certificate administration
+level: high
