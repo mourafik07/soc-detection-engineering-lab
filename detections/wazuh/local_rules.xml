@@ -1,0 +1,170 @@
+<!--
+  SOC Detection Engineering Lab - Wazuh custom rules (Windows / Sysmon / PowerShell)
+  Install on the manager: append to /var/ossec/etc/rules/local_rules.xml or save as
+  /var/ossec/etc/rules/soc_lab_rules.xml, then run wazuh-analysisd -t and restart.
+  Rule ID range: 100100-100199
+  Requires: Sysmon (process creation, Event ID 1) and PowerShell Script Block Logging (Event ID 4104)
+  collected by the Wazuh agent from the Windows event channels.
+-->
+<group name="windows,soc_lab,">
+
+  <!-- ======================= PowerShell abuse ======================= -->
+
+  <rule id="100100" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s-(e|en|enc|enco|encod|encode|encoded|encodedc|encodedcommand)\s+[A-Za-z0-9+/=]{20,}</field>
+    <description>PowerShell launched with an encoded command on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1027</id>
+    </mitre>
+    <group>powershell_abuse,</group>
+  </rule>
+
+  <rule id="100101" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(invoke-webrequest|\biwr\b|invoke-restmethod|\birm\b|downloadstring|downloadfile|net\.webclient|start-bitstransfer)</field>
+    <description>PowerShell download cradle executed on $(win.system.computer)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059.001</id>
+    </mitre>
+    <group>powershell_abuse,ingress_tool_transfer,</group>
+  </rule>
+
+  <rule id="100102" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-w(indowstyle)?\s+h(idden)?\b.*-(ex|exec|executionpolicy)\s+bypass|-(ex|exec|executionpolicy)\s+bypass.*-w(indowstyle)?\s+h(idden)?\b|-nop\b.*-w(indowstyle)?\s+h(idden)?\b)</field>
+    <description>PowerShell started hidden with execution policy bypass or no profile on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1564.003</id>
+    </mitre>
+    <group>powershell_abuse,</group>
+  </rule>
+
+  <!-- Download cradle seen in the script block log (catches commands that never appear on a command line) -->
+  <rule id="100103" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(invoke-webrequest|downloadstring|downloadfile|net\.webclient).*(iex|invoke-expression)|(iex|invoke-expression).*(invoke-webrequest|downloadstring|net\.webclient)</field>
+    <description>PowerShell script block downloads and executes content in memory on $(win.system.computer)</description>
+    <mitre>
+      <id>T1059.001</id>
+      <id>T1105</id>
+    </mitre>
+    <group>powershell_abuse,</group>
+  </rule>
+
+  <!-- ======================= AMSI bypass ======================= -->
+
+  <rule id="100110" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)(amsiutils|amsiinitfailed|amsiscanbuffer|amsicontext|amsi\.dll)</field>
+    <description>Possible AMSI bypass in PowerShell script block on $(win.system.computer)</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,amsi_bypass,</group>
+  </rule>
+
+  <!-- ======================= certutil misuse ======================= -->
+
+  <rule id="100120" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(-urlcache|/urlcache|-verifyctl|/verifyctl).*(http|ftp)</field>
+    <description>certutil used to download a file on $(win.system.computer)</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>lolbin,certutil,</group>
+  </rule>
+
+  <rule id="100121" level="8">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\certutil\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)[-/](decode|decodehex)\b</field>
+    <description>certutil used to decode a file on $(win.system.computer)</description>
+    <mitre>
+      <id>T1140</id>
+    </mitre>
+    <group>lolbin,certutil,</group>
+  </rule>
+
+  <!-- ======================= Other LOLBins ======================= -->
+
+  <rule id="100130" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\mshta\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(https?://|javascript:|vbscript:)</field>
+    <description>mshta executing remote or inline script on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.005</id>
+    </mitre>
+    <group>lolbin,</group>
+  </rule>
+
+  <rule id="100131" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\regsvr32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/i:\s*https?://|scrobj\.dll</field>
+    <description>regsvr32 loading a remote scriptlet (Squiblydoo) on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.010</id>
+    </mitre>
+    <group>lolbin,</group>
+  </rule>
+
+  <rule id="100132" level="10">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\rundll32\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(javascript:|mshtml,runhtmlapplication|\\appdata\\|\\temp\\|\\users\\public\\)</field>
+    <description>rundll32 running script or a DLL from a user-writable path on $(win.system.computer)</description>
+    <mitre>
+      <id>T1218.011</id>
+    </mitre>
+    <group>lolbin,</group>
+  </rule>
+
+  <rule id="100133" level="9">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\bitsadmin\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)/(transfer|addfile|create)\b</field>
+    <description>bitsadmin used to transfer a file on $(win.system.computer)</description>
+    <mitre>
+      <id>T1197</id>
+      <id>T1105</id>
+    </mitre>
+    <group>lolbin,</group>
+  </rule>
+
+  <!-- ======================= Suspicious parent / child ======================= -->
+
+  <rule id="100140" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\(winword|excel|powerpnt|outlook|onenote)\.exe$</field>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$</field>
+    <description>Office application spawned $(win.eventdata.image) on $(win.system.computer) - possible malicious document</description>
+    <mitre>
+      <id>T1204.002</id>
+      <id>T1566.001</id>
+    </mitre>
+    <group>initial_access,</group>
+  </rule>
+
+  <!-- ======================= Correlation ======================= -->
+
+  <!-- Three or more lab detections on the same host within 10 minutes -->
+  <rule id="100190" level="14" frequency="3" timeframe="600">
+    <if_matched_group>powershell_abuse|lolbin|amsi_bypass</if_matched_group>
+    <same_field>win.system.computer</same_field>
+    <description>Multiple attack techniques on $(win.system.computer) within 10 minutes - investigate host</description>
+    <group>soc_lab_correlation,</group>
+  </rule>
+
+</group>
