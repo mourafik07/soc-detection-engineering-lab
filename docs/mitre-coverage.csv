@@ -1,0 +1,14 @@
+rule_id,detection,tactic,technique_id,technique_name,log_source,severity,test_command_ref,status
+100100,PowerShell encoded command,Execution; Defense Evasion,T1059.001; T1027,PowerShell; Obfuscated Files or Information,Sysmon 1,10,simulations/test-commands.md#100100,pending-test
+100101,PowerShell download cradle,Command and Control; Execution,T1105; T1059.001,Ingress Tool Transfer; PowerShell,Sysmon 1,10,simulations/test-commands.md#100101,pending-test
+100102,Hidden window with execution policy bypass,Execution; Defense Evasion,T1059.001; T1564.003,PowerShell; Hidden Window,Sysmon 1,8,simulations/test-commands.md#100102,pending-test
+100103,Download-and-execute in script block,Execution; Command and Control,T1059.001; T1105,PowerShell; Ingress Tool Transfer,PowerShell 4104,10,simulations/test-commands.md#100103,pending-test
+100110,AMSI bypass strings,Defense Evasion,T1562.001,Disable or Modify Tools,PowerShell 4104,12,simulations/test-commands.md#100110,pending-test
+100120,certutil download,Command and Control,T1105,Ingress Tool Transfer,Sysmon 1,10,simulations/test-commands.md#100120,pending-test
+100121,certutil decode,Defense Evasion,T1140,Deobfuscate/Decode Files or Information,Sysmon 1,8,simulations/test-commands.md#100121,pending-test
+100130,mshta remote or inline script,Defense Evasion,T1218.005,Mshta,Sysmon 1,10,simulations/test-commands.md#100130,pending-test
+100131,regsvr32 remote scriptlet,Defense Evasion,T1218.010,Regsvr32,Sysmon 1,10,simulations/test-commands.md#100131,pending-test
+100132,rundll32 script or user-path DLL,Defense Evasion,T1218.011,Rundll32,Sysmon 1,10,simulations/test-commands.md#100132,pending-test
+100133,bitsadmin transfer,Defense Evasion; Persistence; Command and Control,T1197; T1105,BITS Jobs; Ingress Tool Transfer,Sysmon 1,9,simulations/test-commands.md#100133,pending-test
+100140,Office application spawning shell or LOLBin,Execution; Initial Access,T1204.002; T1566.001,Malicious File; Spearphishing Attachment,Sysmon 1,12,simulations/test-commands.md#100140,pending-test
+100190,Multiple techniques on one host in 10 minutes,Correlation,,,Wazuh alerts,14,simulations/test-commands.md#100190,pending-test
