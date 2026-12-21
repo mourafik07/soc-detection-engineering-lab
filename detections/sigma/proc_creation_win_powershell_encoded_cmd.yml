@@ -1,0 +1,29 @@
+title: PowerShell Encoded Command
+id: 3c0b8f4e-1a2d-4c6e-8f90-2b4d6e8a0c11
+status: experimental
+description: Detects PowerShell started with an encoded command, often used to hide malicious scripts.
+author: Imad Mourafik
+date: 2026-02-15
+tags:
+    - attack.execution
+    - attack.t1059.001
+    - attack.defense_evasion
+    - attack.t1027
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+    selection_flag:
+        CommandLine|contains:
+            - ' -enc '
+            - ' -EncodedCommand '
+            - ' -e '
+            - ' -ec '
+    condition: selection_img and selection_flag
+falsepositives:
+    - Management tools (SCCM, Intune scripts) that use encoded commands; baseline and exclude by parent process
+level: high
