@@ -1,0 +1,37 @@
+title: Office Application Spawning Shell or LOLBin
+id: 3c0b8f4e-1a2d-4c6e-8f90-2b4d6e8a0c14
+status: experimental
+description: Detects Microsoft Office applications starting a shell or living-off-the-land binary, typical of malicious macro documents.
+author: Imad Mourafik
+date: 2026-02-15
+tags:
+    - attack.execution
+    - attack.t1204.002
+    - attack.initial_access
+    - attack.t1566.001
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith:
+            - '\WINWORD.EXE'
+            - '\EXCEL.EXE'
+            - '\POWERPNT.EXE'
+            - '\OUTLOOK.EXE'
+            - '\ONENOTE.EXE'
+    selection_child:
+        Image|endswith:
+            - '\powershell.exe'
+            - '\pwsh.exe'
+            - '\cmd.exe'
+            - '\wscript.exe'
+            - '\cscript.exe'
+            - '\mshta.exe'
+            - '\rundll32.exe'
+            - '\regsvr32.exe'
+            - '\certutil.exe'
+    condition: selection_parent and selection_child
+falsepositives:
+    - Legitimate add-ins or macros that call scripts; baseline per environment
+level: high
